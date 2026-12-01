@@ -211,7 +211,8 @@ function save_cover_upload(array $file): string
     // Keine Skriptausführung im Upload-Ordner
     $ht = UPLOAD_DIR . '/.htaccess';
     if (!is_file($ht)) {
-        file_put_contents($ht, "Options -Indexes -ExecCGI\nphp_flag engine off\nRemoveHandler .php .phtml .php3\nRemoveType .php .phtml .php3\n");
+        // Nur portable Direktiven: php_flag/RemoveHandler führen unter PHP-FPM (Hostpoint) zu HTTP 500.
+        file_put_contents($ht, "<FilesMatch \"\\.(php|phtml|php3|php4|php5|php7|php8|phar)$\">\n    Require all denied\n</FilesMatch>\n");
     }
     $name = bin2hex(random_bytes(10)) . '.' . $types[$info[2]];
     if (!move_uploaded_file($file['tmp_name'], UPLOAD_DIR . '/' . $name)) {
