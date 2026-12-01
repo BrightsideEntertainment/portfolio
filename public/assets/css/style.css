@@ -435,3 +435,51 @@ em { font-style: italic; }
   .form .row { grid-template-columns: minmax(0, 1fr); }
   .work-visual.reels i { width: 60px; height: 108px; }
 }
+
+/* ---------- Bewegung 2: Auftritt, Takt, Tiefe (nur ohne «reduzierte Bewegung») ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Lesefortschritt oben am Rand */
+  .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; pointer-events: none; background: var(--wine-2); transform: scaleX(0); transform-origin: 0 50%; }
+
+  /* Hero: Zeilen steigen aus einer Maske, dann Lauftext, Polaroid fällt ins Bild */
+  .js .hero h1 .line { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+  .js .hero h1 .line > span { display: inline-block; transform: translateY(108%); animation: rise .95s var(--ease) forwards; animation-delay: calc(.2s + var(--i) * .13s); }
+  .js .hero-text > .mono, .js .hero-lede { opacity: 0; animation: fade-up .8s var(--ease) forwards; }
+  .js .hero-text > .mono { animation-delay: .05s; }
+  .js .hero-lede { animation-delay: .75s; }
+  .js .polaroid { animation: polaroid-in 1.2s var(--ease) .45s both; }
+  .js .voice { animation: fade-up .9s var(--ease) 1s both; }
+
+  /* REC-Punkt blinkt wie an einer Kamera */
+  .rec-dot { display: inline-block; color: #ff6b6b; animation: rec 1.4s steps(1) infinite; }
+
+  /* Karten: weicher Hover, Bild zoomt leicht, Titel rutscht */
+  .work-link { transition: transform .45s var(--ease); }
+  .work-link:hover { transform: translateY(-4px); }
+  .work-visual img { transition: transform .9s var(--ease); }
+  .work-link:hover .work-visual img { transform: scale(1.05); }
+  .work-visual.stage span { transition: letter-spacing .6s var(--ease); }
+  .work-link:hover .work-visual.stage span { letter-spacing: .02em; }
+
+  /* Podcast-Karten: die Balken «atmen» wie ein Equalizer, schneller beim Hover */
+  .work-visual.sound i { transform-origin: 50% 50%; animation: eq 2.4s ease-in-out infinite; animation-delay: calc(var(--n, 0) * -.23s); }
+  .work:hover .work-visual.sound i { animation-duration: 1s; }
+
+  /* Filter-Chips: Karten blenden beim Wechsel sanft ein */
+  .works .work.enter { animation: card-in .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+  /* Überschriften: Kursiv-Wörter «malen» sich eine Linie */
+  .js .section h2 em { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 1.1s var(--ease) .3s; }
+  .js .section h2.in-view em { background-size: 100% 1px; }
+
+  /* Bis das Skript den Titel zerlegt hat, unsichtbar (mit Sicherheitsnetz, falls das Skript ausfällt) */
+  .js .hero h1:not([data-split]) { opacity: 0; animation: show-late 0s 1.4s forwards; }
+  @keyframes show-late { to { opacity: 1; } }
+
+  @keyframes rise { to { transform: translateY(0); } }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes polaroid-in { from { opacity: 0; transform: translateY(42px) rotate(-5deg) scale(.96); } to { opacity: 1; transform: rotate(2.5deg); } }
+  @keyframes rec { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+  @keyframes eq { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
+  @keyframes card-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+}

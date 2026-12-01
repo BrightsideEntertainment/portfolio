@@ -35,6 +35,72 @@
     window.addEventListener('resize', sweep);
   }
 
+
+  /* ---------- Auftritt und Takt (nur ohne «reduzierte Bewegung») ---------- */
+  if (!reduceMotion) {
+    // Hero-Titel: jede Zeile steigt einzeln aus einer Maske (Text bleibt für Screenreader derselbe)
+    const h1 = document.querySelector('.hero h1');
+    if (h1 && !h1.dataset.split) {
+      h1.dataset.split = '1';
+      h1.innerHTML = h1.innerHTML.split(/<br\s*\/?>/i)
+        .map((part, i) => `<span class="line"><span style="--i:${i}">${part.trim()}</span></span>`).join('');
+    }
+
+    // REC-Zeile: blinkender Punkt und echter Timecode, der ab Seitenaufruf läuft
+    const rec = document.querySelector('.hero-text > .mono');
+    if (rec && /00:00:00:00/.test(rec.textContent)) {
+      rec.setAttribute('aria-hidden', 'true'); // dekorativ, soll nicht ständig vorgelesen werden
+      rec.innerHTML = rec.innerHTML.replace('●', '<span class="rec-dot">●</span>')
+        .replace('00:00:00:00', '<span class="tc">00:00:00:00</span>');
+      const tc = rec.querySelector('.tc');
+      const t0 = performance.now();
+      const pad = (n) => String(n).padStart(2, '0');
+      const tick = () => {
+        const f = Math.floor((performance.now() - t0) / 40); // 25 Bilder pro Sekunde
+        const s = Math.floor(f / 25);
+        tc.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(f % 25)}`;
+        if (!document.hidden) requestAnimationFrame(tick); else document.addEventListener('visibilitychange', () => requestAnimationFrame(tick), { once: true });
+      };
+      requestAnimationFrame(tick);
+    }
+
+    // Lesefortschritt
+    const bar = document.createElement('div');
+    bar.className = 'progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    const upd = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
+    };
+    window.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    upd();
+
+    // Überschriften: kursive Wörter unterstreichen sich, sobald die Überschrift im Bild ist
+    if ('IntersectionObserver' in window) {
+      const hio = new IntersectionObserver((es) => es.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('in-view'); hio.unobserve(e.target); }
+      }), { threshold: .6 });
+      document.querySelectorAll('.section h2').forEach((h) => hio.observe(h));
+    }
+
+    // Polaroid: leichte Tiefe beim Scrollen (Parallax), nur wenn es sichtbar ist
+    const pol = document.querySelector('.polaroid');
+    if (pol && window.matchMedia('(min-width: 861px)').matches) {
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const y = Math.min(window.scrollY, 700);
+          pol.style.translate = `0 ${(y * 0.08).toFixed(1)}px`;
+          ticking = false;
+        });
+      }, { passive: true });
+    }
+  }
+
   /* ---------- Projekte: aus der Datenbank laden, nach Kategorie filtern (ohne Neuladen) ---------- */
   const works = document.getElementById('works');
   const filterBox = document.getElementById('filters');
@@ -69,7 +135,7 @@
         for (const ch of p.title) h = (h * 31 + ch.charCodeAt(0)) % 9973;
         const bars = Array.from({ length: 24 }, (_, i) => {
           h = (h * 1103 + 12345 + i) % 9973;
-          return `<i style="--h:${20 + (h % 70)}"></i>`;
+          return `<i style="--h:${20 + (h % 70)};--n:${i}"></i>`;
         }).join('');
         visual = `<div class="work-visual sound" aria-hidden="true"><div class="bars">${bars}</div></div>`;
       } else {
@@ -88,6 +154,7 @@
     function render() {
       const shown = active === 'alle' ? projects : projects.filter((p) => p.category.slug === active);
       works.innerHTML = shown.map(card).join('');
+      works.querySelectorAll('.work').forEach((el, i) => { el.style.setProperty('--i', i); el.classList.add('enter'); });
       emptyEl.hidden = shown.length > 0;
       const label = active === 'alle' ? 'alle Projekte' : (filterBox.querySelector(`[data-cat="${active}"]`)?.firstChild?.textContent || '');
       say(`${shown.length} ${shown.length === 1 ? 'Projekt' : 'Projekte'}${active === 'alle' ? '' : ' · ' + label}`);
