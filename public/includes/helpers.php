@@ -362,7 +362,10 @@ function media_embed_html(?string $url, string $fallbackTitle = 'Medium'): ?stri
         $host = strtolower((string)parse_url($candidate, PHP_URL_HOST));
         $allowed = ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com', 'open.spotify.com'];
         if (str_starts_with($candidate, 'https://') && in_array($host, $allowed, true)) {
-            $src = $candidate;
+            // YouTube: die datenschutzfreundlichere Domain ohne Tracking-Cookies verwenden
+            $src = $host === 'www.youtube.com'
+                ? str_replace('//www.youtube.com/', '//www.youtube-nocookie.com/', $candidate)
+                : $candidate;
         }
     }
     $title = trim((string)($oembed['title'] ?? '')) ?: $fallbackTitle;
