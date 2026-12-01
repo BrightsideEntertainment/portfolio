@@ -43,7 +43,7 @@
     if (h1 && !h1.dataset.split) {
       h1.dataset.split = '1';
       h1.innerHTML = h1.innerHTML.split(/<br\s*\/?>/i)
-        .map((part, i) => `<span class="line"><span style="--i:${i}">${part.trim()}</span></span>`).join('');
+        .map((part, i) => `<span class="line"><span style="--i:${i}">${part.trim()}</span></span>`).join(' ');
     }
 
     // REC-Zeile: blinkender Punkt und echter Timecode, der ab Seitenaufruf läuft
