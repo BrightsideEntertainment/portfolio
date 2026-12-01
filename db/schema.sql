@@ -46,6 +46,13 @@ CREATE TABLE users (
   password_hash  VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Zwischenspeicher für oEmbed-Antworten (YouTube/Vimeo/Spotify)
+CREATE TABLE oembed_cache (
+  url_hash    CHAR(64) PRIMARY KEY,
+  payload     TEXT NOT NULL,
+  fetched_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 INSERT INTO categories (name, slug) VALUES
   ('Film', 'film'),
   ('Audio', 'audio'),

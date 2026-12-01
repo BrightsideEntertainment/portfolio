@@ -13,3 +13,7 @@ define('DB_PASS', 'DEIN_DB_PASSWORT');
 
 // E-Mail, an die Kontaktanfragen gehen
 define('CONTACT_MAIL', 'deine@mail.ch');
+
+// Einmal-Token für admin/setup.php (legt den ersten Admin-Benutzer an).
+// Langen, zufälligen Wert wählen. Nach dem Anlegen des Benutzers wieder löschen.
+// define('SETUP_TOKEN', 'hier-einen-langen-zufaelligen-text');

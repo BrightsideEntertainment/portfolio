@@ -35,40 +35,96 @@
     window.addEventListener('resize', sweep);
   }
 
-  /* ---------- Filter: Kategorien aus den Projekten selbst ableiten ---------- */
-  const list = document.querySelector('.projects');
-  const filterBox = document.querySelector('.filters');
-  const empty = document.querySelector('.empty');
-  if (list && filterBox) {
-    const items = [...list.querySelectorAll('.project')];
-    const counts = items.reduce((acc, li) => {
-      const c = li.dataset.cat; acc[c] = (acc[c] || 0) + 1; return acc;
-    }, {});
-    const cats = ['Alle', ...Object.keys(counts)];
-    cats.forEach((cat, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.dataset.cat = cat;
-      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-      const n = cat === 'Alle' ? items.length : counts[cat];
-      b.innerHTML = `${cat}<span class="count">${n}</span>`;
-      filterBox.appendChild(b);
-    });
-    filterBox.hidden = false;
+  /* ---------- Projekte: aus der Datenbank laden, nach Kategorie filtern (ohne Neuladen) ---------- */
+  const works = document.getElementById('works');
+  const filterBox = document.getElementById('filters');
+  const statusEl = document.getElementById('works-status');
+  const emptyEl = document.getElementById('works-empty');
+  if (works && filterBox && 'fetch' in window) {
+    const fallbackHTML = works.innerHTML;
+    let projects = [];
+    let active = 'alle';
+
+    const say = (text, bad = false) => {
+      statusEl.textContent = text;
+      statusEl.classList.toggle('bad', bad);
+      statusEl.hidden = !text;
+    };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Nur eigene Upload-Pfade als Bildquelle zulassen
+    const safeCover = (src) => (/^uploads\/[a-f0-9]{20}\.(jpg|png|webp)$/.test(src || '') ? src : '');
+
+    function card(p) {
+      const meta = [p.category.name, p.client, p.year].filter(Boolean).join(' · ');
+      let visual;
+      if (safeCover(p.cover)) {
+        visual = `<div class="work-visual"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`;
+      } else if (p.category.slug === 'film') {
+        visual = '<div class="work-visual reels" aria-hidden="true"><i></i><i></i><i></i></div>';
+      } else if (p.category.slug === 'moderation') {
+        visual = `<div class="work-visual stage" aria-hidden="true"><span>${esc(p.title)}</span></div>`;
+      } else if (p.category.slug === 'podcast' || p.category.slug === 'audio') {
+        // Wellenform: Höhen aus dem Titel abgeleitet, damit jede Karte anders aussieht
+        let h = 7;
+        for (const ch of p.title) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+        const bars = Array.from({ length: 24 }, (_, i) => {
+          h = (h * 1103 + 12345 + i) % 9973;
+          return `<i style="--h:${20 + (h % 70)}"></i>`;
+        }).join('');
+        visual = `<div class="work-visual sound" aria-hidden="true"><div class="bars">${bars}</div></div>`;
+      } else {
+        visual = `<div class="work-visual generic" aria-hidden="true"><span>${esc(p.category.name)}</span></div>`;
+      }
+      return `<article class="work">
+        <a class="work-link" href="${esc(p.url)}">
+          ${visual}
+          <span class="mono">${esc(meta)}</span>
+          <h3 class="work-title">${esc(p.title)}</h3>
+          ${p.summary ? `<span class="work-finish">${esc(p.summary)}</span>` : ''}
+        </a>
+      </article>`;
+    }
+
+    function render() {
+      const shown = active === 'alle' ? projects : projects.filter((p) => p.category.slug === active);
+      works.innerHTML = shown.map(card).join('');
+      emptyEl.hidden = shown.length > 0;
+      const label = active === 'alle' ? 'alle Projekte' : (filterBox.querySelector(`[data-cat="${active}"]`)?.firstChild?.textContent || '');
+      say(`${shown.length} ${shown.length === 1 ? 'Projekt' : 'Projekte'}${active === 'alle' ? '' : ' · ' + label}`);
+    }
+
+    function buildFilters(categories) {
+      const all = [{ slug: 'alle', name: 'Alle', count: projects.length }, ...categories];
+      filterBox.innerHTML = all.map((c) =>
+        `<button type="button" class="chip" data-cat="${esc(c.slug)}" aria-pressed="${c.slug === active}">${esc(c.name)}<span class="count">${c.count}</span></button>`
+      ).join('');
+      filterBox.hidden = false;
+    }
+
     filterBox.addEventListener('click', (ev) => {
       const btn = ev.target.closest('.chip');
       if (!btn) return;
-      const cat = btn.dataset.cat;
+      active = btn.dataset.cat;
       filterBox.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === btn)));
-      let shown = 0;
-      items.forEach((li) => {
-        const on = cat === 'Alle' || li.dataset.cat === cat;
-        li.hidden = !on;
-        if (on) { shown++; li.classList.remove('pending'); }
-      });
-      empty.hidden = shown > 0;
+      render();
     });
+
+    async function load() {
+      say('Projekte werden geladen …');
+      try {
+        const res = await fetch('api/projects.php', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Fehler');
+        if (!data.projects.length) { say(''); return; }   // noch nichts in der Datenbank: Ausweichversion bleibt
+        projects = data.projects;
+        buildFilters(data.categories);
+        render();
+      } catch (err) {
+        works.innerHTML = fallbackHTML;
+        say('Die Projekte konnten nicht geladen werden. Gezeigt wird eine feste Auswahl.', true);
+      }
+    }
+    load();
   }
 
   /* ---------- Stimme: Wellenform + Transkript im Takt ---------- */
