@@ -119,12 +119,16 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Nur eigene Upload-Pfade als Bildquelle zulassen
     const safeCover = (src) => (/^uploads\/[a-f0-9]{20}\.(jpg|png|webp)$/.test(src || '') ? src : '');
+    // Vorschaubild vom Anbieter (Spotify/YouTube/Vimeo): nur https und bekannte Bild-Hosts
+    const safeThumb = (src) => (/^https:\/\/([a-z0-9-]+\.)*(scdn\.co|spotifycdn\.com|ytimg\.com|vimeocdn\.com)\//.test(src || '') ? src : '');
 
     function card(p) {
       const meta = [p.category.name, p.client, p.year].filter(Boolean).join(' · ');
       let visual;
       if (safeCover(p.cover)) {
         visual = `<div class="work-visual"><img src="${esc(p.cover)}" alt="" loading="lazy"></div>`;
+      } else if (safeThumb(p.thumb)) {
+        visual = `<div class="work-visual"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`;
       } else if (p.category.slug === 'film') {
         visual = '<div class="work-visual reels" aria-hidden="true"><i></i><i></i><i></i></div>';
       } else if (p.category.slug === 'moderation') {

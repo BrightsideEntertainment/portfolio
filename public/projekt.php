@@ -30,6 +30,8 @@ if (!$p) {
 }
 
 $embed = media_embed_html($p['media_url'], $p['title']);
+$hasCover = !empty($p['cover_image']) && preg_match('~^uploads/[a-f0-9]{20}\.(jpg|png|webp)$~', (string)$p['cover_image']);
+$thumb = $hasCover ? null : media_thumb($p['media_url']);
 $meta = array_filter([$p['client'], $p['year'] !== null ? (string)$p['year'] : null]);
 $paragraphs = preg_split('/\R{2,}/', trim((string)$p['description'])) ?: [];
 
@@ -46,6 +48,10 @@ page_head($p['title'] . ' – Thomas Häder', (string)($p['summary'] ?: 'Projekt
 
     <?php if (!empty($p['cover_image']) && preg_match('~^uploads/[a-f0-9]{20}\.(jpg|png|webp)$~', $p['cover_image'])): ?>
       <figure class="detail-cover"><img src="<?= e($p['cover_image']) ?>" alt="Titelbild: <?= e($p['title']) ?>"></figure>
+    <?php endif; ?>
+
+    <?php if ($thumb): ?>
+      <figure class="detail-cover is-thumb"><img src="<?= e($thumb) ?>" alt="Titelbild: <?= e($p['title']) ?>" referrerpolicy="no-referrer" width="300" height="300"></figure>
     <?php endif; ?>
 
     <?php if ($embed): ?>

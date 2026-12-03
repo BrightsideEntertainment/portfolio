@@ -29,7 +29,7 @@ function page_head(string $title, string $description = '', array $opts = []): v
         . "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n"
         . "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n"
         . "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap\">\n"
-        . '<link rel="stylesheet" href="' . e($base) . "assets/css/style.css?v=20261203\">\n"
+        . '<link rel="stylesheet" href="' . e($base) . "assets/css/style.css?v=20261204\">\n"
         . "<script>document.documentElement.classList.add('js');</script>\n</head>\n<body>\n"
         . "<a class=\"skip\" href=\"#inhalt\">Zum Inhalt springen</a>\n"
         . '<header class="' . $headClass . "\"><div class=\"wrap\">\n"

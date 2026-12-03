@@ -295,7 +295,7 @@ function media_url_supported(?string $url): bool
 }
 
 /** Holt (und cacht 7 Tage) die oEmbed-Antwort. Gibt [] zurück, wenn der Anbieter nicht antwortet. */
-function oembed_data(array $info, string $url): array
+function oembed_data(array $info, string $url, bool $network = true): array
 {
     $key = hash('sha256', $url);
     try {
@@ -310,6 +310,9 @@ function oembed_data(array $info, string $url): array
     }
 
     $data = [];
+    if (!$network) {
+        return $data;
+    }
     if (function_exists('curl_init')) {
         $ch = curl_init($info['oembed']);
         curl_setopt_array($ch, [
@@ -343,6 +346,28 @@ function oembed_data(array $info, string $url): array
         }
     }
     return $data;
+}
+
+/**
+ * Vorschaubild des Mediums (Spotify-Cover, YouTube-/Vimeo-Standbild) aus der oEmbed-Antwort, oder null.
+ * Nur https-Adressen bekannter Bild-Hosts werden akzeptiert. Mit $network = false wird nur der Zwischenspeicher gelesen.
+ */
+function media_thumb(?string $url, bool $network = true): ?string
+{
+    $info = media_info($url);
+    if ($info === null) {
+        return null;
+    }
+    $data = oembed_data($info, (string)$url, $network);
+    $thumb = (string)($data['thumbnail_url'] ?? '');
+    if ($thumb === '' || !str_starts_with($thumb, 'https://')) {
+        return null;
+    }
+    $host = strtolower((string)parse_url($thumb, PHP_URL_HOST));
+    if (!preg_match('~(^|\.)(scdn\.co|spotifycdn\.com|ytimg\.com|vimeocdn\.com)$~', $host)) {
+        return null;
+    }
+    return $thumb;
 }
 
 /**

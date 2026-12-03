@@ -43,8 +43,17 @@ try {
         ? array_values(array_filter($all, static fn(array $p): bool => $p['category_slug'] === $category))
         : $all;
 
-    $projects = array_map(static function (array $p): array {
+    $fetchBudget = 2; // höchstens zwei neue oEmbed-Abfragen pro Aufruf, der Rest kommt aus dem Zwischenspeicher
+    $projects = array_map(static function (array $p) use (&$fetchBudget): array {
         $media = media_info($p['media_url']);
+        $thumb = null;
+        if ($media !== null && empty($p['cover_image'])) {
+            $thumb = media_thumb($p['media_url'], false);
+            if ($thumb === null && $fetchBudget > 0) {
+                $fetchBudget--;
+                $thumb = media_thumb($p['media_url'], true);
+            }
+        }
         return [
             'id'       => (int)$p['id'],
             'title'    => $p['title'],
@@ -54,6 +63,7 @@ try {
             'year'     => $p['year'] !== null ? (int)$p['year'] : null,
             'summary'  => $p['summary'],
             'cover'    => $p['cover_image'],
+            'thumb'    => $thumb,
             'media'    => $media['provider'] ?? null,
             'featured' => (bool)$p['featured'],
             'url'      => 'projekt.php?slug=' . rawurlencode($p['slug']),
