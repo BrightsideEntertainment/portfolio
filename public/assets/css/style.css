@@ -484,3 +484,22 @@ em { font-style: italic; }
   @keyframes eq { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
   @keyframes card-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 }
+
+/* ---------- Hero-Video (optional) ---------- */
+.hero { position: relative; isolation: isolate; }
+.hero-media { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0; transition: opacity 1.6s var(--ease); background: var(--wine); }
+.hero-media.is-ready { opacity: 1; }                       /* sanfte Blende ins Bild */
+.hero-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-media::after {                                        /* Rotwein-Schleier: Text bleibt gut lesbar */
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(94, 18, 32, .78) 0%, rgba(94, 18, 32, .62) 45%, rgba(94, 18, 32, .86) 100%);
+}
+.hero-pause {
+  position: absolute; right: var(--gutter); bottom: 1rem; z-index: 2;
+  font: inherit; font-family: var(--f-mono); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--paper); background: rgba(23, 21, 19, .45); border: 1px solid rgba(241, 236, 228, .5);
+  padding: .55rem .9rem; border-radius: 999px; cursor: pointer; min-height: 44px;
+  transition: background-color .2s var(--ease);
+}
+.hero-pause:hover, .hero-pause:focus-visible { background: rgba(23, 21, 19, .75); }
+@media (prefers-reduced-motion: reduce) { .hero-media, .hero-pause { display: none; } }

@@ -36,6 +36,42 @@
   }
 
 
+
+  /* ---------- Hero-Video: nur wenn vorhanden, nie bei «reduzierter Bewegung» oder Datensparmodus ---------- */
+  (() => {
+    const media = document.querySelector('.hero-media');
+    const video = media && media.querySelector('video');
+    const btn = document.querySelector('.hero-pause');
+    if (!media || !video) return;
+    const drop = () => { media.remove(); if (btn) btn.remove(); };
+    const saver = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
+    if (reduceMotion || saver) { drop(); return; }
+    const source = video.querySelector('source');
+    if (source) source.addEventListener('error', drop);       // Datei fehlt: Hero bleibt wie bisher
+    video.addEventListener('error', drop);
+    video.addEventListener('canplay', () => {
+      const p = video.play();
+      if (p && p.catch) p.catch(drop);
+      media.classList.add('is-ready');
+      if (btn) btn.hidden = false;
+    }, { once: true });
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const paused = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(paused));
+        btn.textContent = paused ? 'Video abspielen' : 'Video pausieren';
+        if (paused) video.pause(); else video.play().catch(() => {});
+      });
+    }
+    // Läuft nur, solange der Hero sichtbar ist (spart Akku)
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => es.forEach((e) => {
+        if (btn && btn.getAttribute('aria-pressed') === 'true') return;
+        if (e.isIntersecting) video.play().catch(() => {}); else video.pause();
+      })).observe(media);
+    }
+  })();
+
   /* ---------- Auftritt und Takt (nur ohne «reduzierte Bewegung») ---------- */
   if (!reduceMotion) {
     // Hero-Titel: jede Zeile steigt einzeln aus einer Maske (Text bleibt für Screenreader derselbe)
